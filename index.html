@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revue hebdomadaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f3; --surface: #ffffff; --surface2: #f0efe9;
+    --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18; --text2: #6b6b65; --text3: #a8a8a2;
+    --green-bg: #e8f5ec; --green-txt: #1f6b35;
+    --red-bg: #fceaea; --red-txt: #9b2c2c;
+    --blue-bg: #e8f0fb; --blue-txt: #1a47a0;
+    --amber-bg: #fef3dc; --amber-txt: #8a5a00;
+    --purple-bg: #f0eeff; --purple-txt: #4c37b0;
+    --teal-bg: #e3f6f1; --teal-txt: #0d6b55;
+    --accent: #2d5be3; --accent-bg: #e8f0fb; --accent-txt: #1a47a0;
+    --star: #c9820a; --radius: 10px; --radius-lg: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #18181a; --surface: #232326; --surface2: #2a2a2e;
+      --border: rgba(255,255,255,0.09); --border2: rgba(255,255,255,0.16);
+      --text: #f0efe9; --text2: #9a9a94; --text3: #5c5c58;
+      --green-bg: #1a3324; --green-txt: #6dd98a;
+      --red-bg: #311a1a; --red-txt: #f08080;
+      --blue-bg: #1a2440; --blue-txt: #7eaaee;
+      --amber-bg: #2e2010; --amber-txt: #f0ba60;
+      --purple-bg: #231e3e; --purple-txt: #b8aaf5;
+      --teal-bg: #0f2820; --teal-txt: #5dd4b4;
+      --accent: #5f8af7; --accent-bg: #1a2440; --accent-txt: #7eaaee;
+      --star: #f0ba60;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+
+  /* ── LOCK SCREEN ── */
+  #lock-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem;
+  }
+  .lock-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 2rem; width: 100%; max-width: 360px; text-align: center;
+  }
+  .lock-icon { font-size: 36px; margin-bottom: 1rem; }
+  .lock-card h1 { font-size: 18px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .lock-card p { font-size: 13px; color: var(--text2); margin-bottom: 1.5rem; }
+  .pw-wrap { position: relative; margin-bottom: 10px; }
+  .pw-input {
+    width: 100%; height: 42px; font-size: 14px; font-family: 'DM Sans', system-ui, sans-serif;
+    color: var(--text); background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 0 40px 0 12px; letter-spacing: 2px;
+    transition: border-color .15s;
+  }
+  .pw-input:focus { outline: none; border-color: var(--accent); }
+  .pw-toggle {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; color: var(--text3); font-size: 16px; padding: 0;
+  }
+  .lock-btn {
+    width: 100%; height: 42px; font-size: 14px; font-family: 'DM Sans', system-ui, sans-serif;
+    font-weight: 500; background: var(--accent); color: #fff; border: none;
+    border-radius: var(--radius); cursor: pointer; transition: opacity .15s;
+  }
+  .lock-btn:hover { opacity: .88; }
+  .lock-error { font-size: 12px; color: var(--red-txt); margin-top: 8px; min-height: 18px; }
+  .setup-hint { font-size: 12px; color: var(--text3); margin-top: 12px; }
+  .lock-sep { display: flex; align-items: center; gap: 8px; margin: 14px 0; }
+  .lock-sep span { font-size: 12px; color: var(--text3); white-space: nowrap; }
+  .lock-sep::before, .lock-sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .change-pw-btn {
+    width: 100%; height: 38px; font-size: 13px; font-family: 'DM Sans', system-ui, sans-serif;
+    background: transparent; color: var(--text2); border: 1px solid var(--border2);
+    border-radius: var(--radius); cursor: pointer; transition: background .15s;
+  }
+  .change-pw-btn:hover { background: var(--surface2); }
+
+  /* ── APP ── */
+  #app { display: none; padding: 2rem 1rem 4rem; }
+  .container { max-width: 680px; margin: 0 auto; }
+  .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px; }
+  .header-left h2 { font-size: 22px; font-weight: 500; color: var(--text); }
+  .header-left .date-lbl { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .week-nav { display: flex; align-items: center; gap: 8px; }
+  .wn-btn {
+    width: 32px; height: 32px; border-radius: var(--radius); border: 1px solid var(--border2);
+    background: var(--surface); color: var(--text2); cursor: pointer; display: flex;
+    align-items: center; justify-content: center; font-size: 16px; transition: background .15s;
+  }
+  .wn-btn:hover { background: var(--surface2); }
+  .wn-label { font-size: 13px; font-weight: 500; color: var(--text); min-width: 80px; text-align: center; font-family: 'DM Mono', monospace; }
+  .logout-btn {
+    height: 32px; padding: 0 12px; font-size: 12px; font-family: 'DM Sans', system-ui, sans-serif;
+    border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface);
+    color: var(--text2); cursor: pointer; transition: background .15s;
+  }
+  .logout-btn:hover { background: var(--surface2); }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.25rem; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 500; color: var(--text); font-family: 'DM Mono', monospace; }
+  .stat-lbl { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .mood-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .mood-lbl { font-size: 13px; color: var(--text2); }
+  .mood-opts { display: flex; gap: 6px; }
+  .mood-btn {
+    width: 38px; height: 38px; border-radius: var(--radius); border: 1px solid var(--border);
+    background: var(--surface); cursor: pointer; font-size: 19px; display: flex;
+    align-items: center; justify-content: center; transition: border-color .15s, background .15s;
+  }
+  .mood-btn:hover { background: var(--surface2); }
+  .mood-btn.sel { border: 2px solid var(--accent); background: var(--accent-bg); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px 16px; margin-bottom: 10px; }
+  .card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .card-icon { width: 30px; height: 30px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .ic-green { background: var(--green-bg); color: var(--green-txt); }
+  .ic-red { background: var(--red-bg); color: var(--red-txt); }
+  .ic-blue { background: var(--blue-bg); color: var(--blue-txt); }
+  .ic-amber { background: var(--amber-bg); color: var(--amber-txt); }
+  .ic-purple { background: var(--purple-bg); color: var(--purple-txt); }
+  .ic-teal { background: var(--teal-bg); color: var(--teal-txt); }
+  .card-title { font-size: 14px; font-weight: 500; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  textarea {
+    width: 100%; resize: vertical; min-height: 72px; font-size: 13px;
+    font-family: 'DM Sans', system-ui, sans-serif; color: var(--text);
+    background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 9px 11px; line-height: 1.6; transition: border-color .15s;
+  }
+  textarea:focus { outline: none; border-color: var(--border2); }
+  textarea::placeholder { color: var(--text3); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 480px) { .two-col { grid-template-columns: 1fr; } }
+  .prio-list { display: flex; flex-direction: column; gap: 7px; }
+  .prio-item { display: flex; align-items: center; gap: 9px; }
+  .prio-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-bg); color: var(--accent-txt); font-size: 11px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: 'DM Mono', monospace; }
+  .prio-input {
+    flex: 1; height: 36px; font-size: 13px; font-family: 'DM Sans', system-ui, sans-serif;
+    color: var(--text); background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 0 10px; transition: border-color .15s;
+  }
+  .prio-input:focus { outline: none; border-color: var(--border2); }
+  .prio-input::placeholder { color: var(--text3); }
+  .energy-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .energy-lbl { font-size: 12px; color: var(--text2); min-width: 16px; font-family: 'DM Mono', monospace; }
+  input[type=range] { flex: 1; -webkit-appearance: none; height: 4px; border-radius: 2px; background: var(--border2); outline: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--surface); }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--surface); }
+  .energy-val { font-size: 14px; font-weight: 500; color: var(--text); min-width: 24px; text-align: right; font-family: 'DM Mono', monospace; }
+  .stars-row { display: flex; gap: 4px; margin-top: 4px; }
+  .star-btn { font-size: 22px; background: none; border: none; cursor: pointer; color: var(--border2); padding: 0; line-height: 1; transition: color .1s; }
+  .star-btn.on { color: var(--star); }
+  .btn-row { display: flex; gap: 8px; margin-top: 1.25rem; flex-wrap: wrap; align-items: center; }
+  .btn {
+    flex: 1; min-width: 120px; padding: 10px 14px; font-size: 13px; font-family: 'DM Sans', system-ui, sans-serif;
+    border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface);
+    color: var(--text2); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; transition: background .15s;
+  }
+  .btn:hover { background: var(--surface2); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn.primary:hover { opacity: .9; }
+  .saved-msg { font-size: 12px; color: var(--green-txt); display: none; align-items: center; gap: 5px; padding: 0 4px; font-weight: 500; }
+  .saved-msg.show { display: flex; }
+  .divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+  .history-btn { width: 100%; padding: 9px; font-size: 13px; font-family: 'DM Sans', system-ui, sans-serif; border-radius: var(--radius); border: 1px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; transition: background .15s; }
+  .history-btn:hover { background: var(--surface2); }
+  .history-panel { display: none; margin-top: 10px; }
+  .history-panel.open { display: block; }
+  .history-entry { padding: 10px 12px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); margin-bottom: 7px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: background .15s; }
+  .history-entry:hover { background: var(--surface2); }
+  .he-left { font-size: 13px; color: var(--text); }
+  .he-right { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); }
+  .stars-mini { color: var(--star); font-size: 12px; letter-spacing: -1px; }
+  footer { text-align: center; margin-top: 2.5rem; font-size: 12px; color: var(--text3); }
+  .badge-secure { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; background: var(--green-bg); color: var(--green-txt); padding: 3px 8px; border-radius: 99px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LOCK SCREEN ═══════════════ -->
+<div id="lock-screen">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+    <h1>Revue hebdomadaire</h1>
+    <p id="lock-subtitle">Entre ton mot de passe pour accéder à tes notes.</p>
+
+    <div class="pw-wrap">
+      <input class="pw-input" type="password" id="pw-input" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlock()">
+      <button class="pw-toggle" onclick="togglePw('pw-input','pw-eye')" id="pw-eye" title="Voir/masquer">👁</button>
+    </div>
+    <button class="lock-btn" onclick="unlock()">Déverrouiller</button>
+    <div class="lock-error" id="lock-error"></div>
+    <div class="setup-hint" id="setup-hint" style="display:none">Première utilisation : ce mot de passe sera utilisé pour chiffrer tes données.</div>
+
+    <div class="lock-sep" id="change-sep" style="display:none"><span>ou</span></div>
+    <button class="change-pw-btn" id="change-pw-btn" style="display:none" onclick="showChangePw()">Changer de mot de passe</button>
+
+    <div id="change-pw-section" style="display:none; margin-top:14px; text-align:left">
+      <div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px">Changer le mot de passe</div>
+      <div class="pw-wrap" style="margin-bottom:8px">
+        <input class="pw-input" type="password" id="old-pw" placeholder="Ancien mot de passe" autocomplete="current-password">
+        <button class="pw-toggle" onclick="togglePw('old-pw','old-eye')" id="old-eye" title="Voir/masquer">👁</button>
+      </div>
+      <div class="pw-wrap" style="margin-bottom:8px">
+        <input class="pw-input" type="password" id="new-pw" placeholder="Nouveau mot de passe" autocomplete="new-password">
+        <button class="pw-toggle" onclick="togglePw('new-pw','new-eye')" id="new-eye" title="Voir/masquer">👁</button>
+      </div>
+      <div class="pw-wrap" style="margin-bottom:10px">
+        <input class="pw-input" type="password" id="new-pw2" placeholder="Confirmer le nouveau mot de passe" autocomplete="new-password">
+        <button class="pw-toggle" onclick="togglePw('new-pw2','new-eye2')" id="new-eye2" title="Voir/masquer">👁</button>
+      </div>
+      <button class="lock-btn" onclick="doChangePw()">Confirmer le changement</button>
+      <div class="lock-error" id="change-error"></div>
+    </div>
+
+    <div class="badge-secure">🔐 Données chiffrées AES-256</div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP ═══════════════ -->
+<div id="app">
+  <div class="container">
+    <div class="header">
+      <div class="header-left">
+        <h2>Revue hebdomadaire</h2>
+        <div class="date-lbl" id="date-lbl">—</div>
+      </div>
+      <div class="header-right">
+        <div class="week-nav">
+          <button class="wn-btn" onclick="changeWeek(-1)" title="Semaine précédente">&#8249;</button>
+          <span class="wn-label" id="wn-lbl">—</span>
+          <button class="wn-btn" onclick="changeWeek(1)" title="Semaine suivante">&#8250;</button>
+        </div>
+        <button class="logout-btn" onclick="logout()">🔒 Verrouiller</button>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-num" id="score-num">—</div><div class="stat-lbl">Note globale</div></div>
+      <div class="stat"><div class="stat-num" id="energy-disp">—</div><div class="stat-lbl">Énergie</div></div>
+      <div class="stat"><div class="stat-num" id="mood-disp">—</div><div class="stat-lbl">Humeur</div></div>
+    </div>
+
+    <div class="mood-row">
+      <span class="mood-lbl">Semaine globalement :</span>
+      <div class="mood-opts">
+        <button class="mood-btn" onclick="setMood(this,'😤')" title="Difficile">😤</button>
+        <button class="mood-btn" onclick="setMood(this,'😕')" title="Mitigée">😕</button>
+        <button class="mood-btn" onclick="setMood(this,'😐')" title="Correcte">😐</button>
+        <button class="mood-btn" onclick="setMood(this,'😊')" title="Bonne">😊</button>
+        <button class="mood-btn" onclick="setMood(this,'🚀')" title="Excellente">🚀</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-icon ic-green">🏆</div><div><div class="card-title">Victoires de la semaine</div><div class="card-sub">Ce dont tu es fier·e, même les petites choses</div></div></div>
+      <textarea id="wins" placeholder="Ex : j'ai envoyé 3 candidatures, j'ai couru 2 fois..."></textarea>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><div class="card-icon ic-red">⚠️</div><div><div class="card-title">Ce qui n'a pas marché</div><div class="card-sub">Observer, sans jugement</div></div></div>
+        <textarea id="struggles" style="min-height:90px" placeholder="Ex : j'ai procrastiné sur X..."></textarea>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-icon ic-amber">💡</div><div><div class="card-title">Leçon principale</div><div class="card-sub">1 insight à retenir</div></div></div>
+        <textarea id="lesson" style="min-height:90px" placeholder="Ex : je suis plus efficace le matin..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-icon ic-blue">✅</div><div><div class="card-title">3 priorités pour la semaine prochaine</div><div class="card-sub">Pas plus de 3 — celles qui comptent vraiment</div></div></div>
+      <div class="prio-list">
+        <div class="prio-item"><span class="prio-num">1</span><input class="prio-input" type="text" id="p1" placeholder="La tâche la plus importante..."></div>
+        <div class="prio-item"><span class="prio-num">2</span><input class="prio-input" type="text" id="p2" placeholder="Deuxième priorité..."></div>
+        <div class="prio-item"><span class="prio-num">3</span><input class="prio-input" type="text" id="p3" placeholder="Troisième priorité..."></div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><div class="card-icon ic-purple">💜</div><div><div class="card-title">Énergie & bien-être</div><div class="card-sub">De 1 (épuisé) à 10 (au top)</div></div></div>
+        <div class="energy-row">
+          <span class="energy-lbl">1</span>
+          <input type="range" min="1" max="10" value="5" step="1" id="energy-slider" oninput="updateEnergy(this.value)">
+          <span class="energy-lbl">10</span>
+          <span class="energy-val" id="energy-val">5</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-icon ic-teal">⭐</div><div><div class="card-title">Note globale</div><div class="card-sub">Ta semaine sur 5 étoiles</div></div></div>
+        <div class="stars-row" id="stars">
+          <button class="star-btn" onclick="setStar(1)" title="1 étoile">★</button>
+          <button class="star-btn" onclick="setStar(2)" title="2 étoiles">★</button>
+          <button class="star-btn" onclick="setStar(3)" title="3 étoiles">★</button>
+          <button class="star-btn" onclick="setStar(4)" title="4 étoiles">★</button>
+          <button class="star-btn" onclick="setStar(5)" title="5 étoiles">★</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-icon ic-blue">🎯</div><div><div class="card-title">Focus spécial cette semaine</div><div class="card-sub">Carrière, sport ou productivité : qu'est-ce que je veux vraiment avancer ?</div></div></div>
+      <textarea id="focus" placeholder="Ex : envoyer ma candidature chez X et ne pas rater mes 3 séances de sport..."></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" onclick="clearForm()">↺ Réinitialiser</button>
+      <button class="btn primary" onclick="doSave()">💾 Sauvegarder</button>
+      <span class="saved-msg" id="saved-msg">✓ Sauvegardé !</span>
+    </div>
+
+    <div class="divider"></div>
+    <button class="history-btn" onclick="toggleHistory()">📋 Historique des revues passées</button>
+    <div class="history-panel" id="history-panel"></div>
+
+    <footer>Données chiffrées AES-256 · Stockées localement dans ce navigateur</footer>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  CRYPTO HELPERS  (Web Crypto API — AES-GCM)
+// ══════════════════════════════════════════
+const SALT_KEY   = 'rh_salt';
+const VKEY       = 'rh_verify';   // stores a known encrypted string to verify pw
+const VERIFY_TXT = 'rh_ok_v1';
+
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' },
+    keyMat,
+    { name: 'AES-GCM', length: 256 },
+    false, ['encrypt', 'decrypt']
+  );
+}
+function getSalt() {
+  let s = localStorage.getItem(SALT_KEY);
+  if (!s) { s = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))); localStorage.setItem(SALT_KEY, s); }
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+async function encrypt(key, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new TextEncoder();
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text));
+  const buf = new Uint8Array(12 + ct.byteLength);
+  buf.set(iv, 0); buf.set(new Uint8Array(ct), 12);
+  return btoa(String.fromCharCode(...buf));
+}
+async function decrypt(key, b64) {
+  const buf = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  const iv = buf.slice(0, 12), ct = buf.slice(12);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return new TextDecoder().decode(pt);
+}
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let cryptoKey = null;
+let curOffset = 0, moodVal = '', starVal = 0;
+
+// ══════════════════════════════════════════
+//  LOCK / UNLOCK
+// ══════════════════════════════════════════
+function togglePw(inputId, btnId) {
+  const el = document.getElementById(inputId);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+function isFirstUse() { return !localStorage.getItem(VKEY); }
+
+window.addEventListener('DOMContentLoaded', () => {
+  if (isFirstUse()) {
+    document.getElementById('lock-subtitle').textContent = 'Première visite ! Choisis un mot de passe pour protéger tes notes.';
+    document.getElementById('setup-hint').style.display = 'block';
+  } else {
+    document.getElementById('change-sep').style.display = 'flex';
+    document.getElementById('change-pw-btn').style.display = 'block';
+  }
+});
+
+async function unlock() {
+  const pw = document.getElementById('pw-input').value;
+  const err = document.getElementById('lock-error');
+  if (!pw) { err.textContent = 'Entre un mot de passe.'; return; }
+  err.textContent = '';
+  try {
+    const key = await deriveKey(pw, getSalt());
+    if (isFirstUse()) {
+      const token = await encrypt(key, VERIFY_TXT);
+      localStorage.setItem(VKEY, token);
+      cryptoKey = key;
+      showApp();
+    } else {
+      const check = await decrypt(key, localStorage.getItem(VKEY));
+      if (check !== VERIFY_TXT) { err.textContent = 'Mot de passe incorrect.'; return; }
+      cryptoKey = key;
+      showApp();
+    }
+  } catch(e) { err.textContent = 'Mot de passe incorrect.'; }
+}
+
+function showApp() {
+  document.getElementById('lock-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  renderHeader(); loadWeek();
+}
+
+function logout() {
+  cryptoKey = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('lock-screen').style.display = 'flex';
+  document.getElementById('pw-input').value = '';
+  document.getElementById('lock-error').textContent = '';
+}
+
+function showChangePw() {
+  document.getElementById('change-pw-section').style.display = 'block';
+  document.getElementById('change-pw-btn').style.display = 'none';
+}
+
+async function doChangePw() {
+  const oldPw = document.getElementById('old-pw').value;
+  const newPw = document.getElementById('new-pw').value;
+  const newPw2 = document.getElementById('new-pw2').value;
+  const err = document.getElementById('change-error');
+  err.textContent = '';
+  if (!oldPw || !newPw || !newPw2) { err.textContent = 'Remplis tous les champs.'; return; }
+  if (newPw !== newPw2) { err.textContent = 'Les nouveaux mots de passe ne correspondent pas.'; return; }
+  if (newPw.length < 4) { err.textContent = 'Mot de passe trop court (4 caractères minimum).'; return; }
+  try {
+    const oldKey = await deriveKey(oldPw, getSalt());
+    const check = await decrypt(oldKey, localStorage.getItem(VKEY));
+    if (check !== VERIFY_TXT) { err.textContent = 'Ancien mot de passe incorrect.'; return; }
+    // Re-encrypt all existing data with new key
+    const newSaltBytes = crypto.getRandomValues(new Uint8Array(16));
+    const newSalt = btoa(String.fromCharCode(...newSaltBytes));
+    const newKey = await deriveKey(newPw, newSaltBytes);
+    const toReencrypt = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('rh_') && k !== SALT_KEY && k !== VKEY) toReencrypt.push(k);
+    }
+    const reencrypted = {};
+    for (const k of toReencrypt) {
+      try {
+        const plain = await decrypt(oldKey, localStorage.getItem(k));
+        reencrypted[k] = await encrypt(newKey, plain);
+      } catch(e) {}
+    }
+    // Commit
+    localStorage.setItem(SALT_KEY, newSalt);
+    const newToken = await encrypt(newKey, VERIFY_TXT);
+    localStorage.setItem(VKEY, newToken);
+    for (const [k, v] of Object.entries(reencrypted)) localStorage.setItem(k, v);
+    err.style.color = 'var(--green-txt)';
+    err.textContent = '✓ Mot de passe changé avec succès !';
+    setTimeout(() => { err.textContent = ''; err.style.color = ''; document.getElementById('change-pw-section').style.display = 'none'; document.getElementById('change-pw-btn').style.display = 'block'; }, 2000);
+  } catch(e) { err.textContent = 'Erreur lors du changement.'; }
+}
+
+// ══════════════════════════════════════════
+//  WEEK HELPERS
+// ══════════════════════════════════════════
+function getMonday(d) { const day = d.getDay(); const diff = d.getDate() - (day === 0 ? 6 : day - 1); return new Date(new Date(d).setDate(diff)); }
+function fmt(d) { return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); }
+function fmtShort(d) { return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function getWeekKey(offset) { const d = new Date(); d.setDate(d.getDate() + offset * 7); const mon = getMonday(d); return 'rh_' + mon.toISOString().slice(0, 10); }
+function getISOWeek(d) { const jan4 = new Date(d.getFullYear(), 0, 4); const s = new Date(jan4); s.setDate(jan4.getDate() - (jan4.getDay() || 7) + 1); return Math.round((d - s) / 604800000) + 1; }
+
+function renderHeader() {
+  const d = new Date(); d.setDate(d.getDate() + curOffset * 7);
+  const mon = getMonday(new Date(d)); const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  document.getElementById('wn-lbl').textContent = 'Sem. ' + getISOWeek(mon);
+  document.getElementById('date-lbl').textContent = 'Du ' + fmt(mon) + ' au ' + fmt(sun);
+}
+function changeWeek(dir) { curOffset += dir; renderHeader(); loadWeek(); }
+
+// ══════════════════════════════════════════
+//  FORM HELPERS
+// ══════════════════════════════════════════
+function setMood(btn, val) { document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel')); btn.classList.add('sel'); moodVal = val; document.getElementById('mood-disp').textContent = val; }
+function setStar(n) { starVal = n; document.querySelectorAll('.star-btn').forEach((b, i) => b.classList.toggle('on', i < n)); document.getElementById('score-num').textContent = n + '/5'; }
+function updateEnergy(v) { document.getElementById('energy-val').textContent = v; document.getElementById('energy-disp').textContent = v + '/10'; }
+
+function getFormData() {
+  return { wins: document.getElementById('wins').value, struggles: document.getElementById('struggles').value, lesson: document.getElementById('lesson').value, p1: document.getElementById('p1').value, p2: document.getElementById('p2').value, p3: document.getElementById('p3').value, focus: document.getElementById('focus').value, energy: document.getElementById('energy-slider').value, mood: moodVal, stars: starVal };
+}
+function fillForm(data) {
+  ['wins','struggles','lesson','p1','p2','p3','focus'].forEach(f => { const el = document.getElementById(f); if (el) el.value = data ? (data[f] || '') : ''; });
+  const ev = data ? data.energy : '5'; document.getElementById('energy-slider').value = ev; updateEnergy(ev);
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('sel'));
+  moodVal = data ? data.mood || '' : '';
+  if (moodVal) document.querySelectorAll('.mood-btn').forEach(b => { if (b.title === { '😤':'Difficile','😕':'Mitigée','😐':'Correcte','😊':'Bonne','🚀':'Excellente' }[moodVal]) b.classList.add('sel'); });
+  document.getElementById('mood-disp').textContent = moodVal || '—';
+  setStar(data ? data.stars || 0 : 0);
+  if (!data || !data.stars) document.getElementById('score-num').textContent = '—';
+}
+function clearForm() { fillForm(null); }
+
+// ══════════════════════════════════════════
+//  SAVE / LOAD  (encrypted)
+// ══════════════════════════════════════════
+async function doSave() {
+  if (!cryptoKey) return;
+  const key = getWeekKey(curOffset);
+  const plain = JSON.stringify(getFormData());
+  const cipher = await encrypt(cryptoKey, plain);
+  localStorage.setItem(key, cipher);
+  const msg = document.getElementById('saved-msg'); msg.classList.add('show'); setTimeout(() => msg.classList.remove('show'), 2500);
+}
+
+async function loadWeek() {
+  if (!cryptoKey) return;
+  const key = getWeekKey(curOffset);
+  const raw = localStorage.getItem(key);
+  if (!raw) { fillForm(null); return; }
+  try { const plain = await decrypt(cryptoKey, raw); fillForm(JSON.parse(plain)); }
+  catch(e) { fillForm(null); }
+}
+
+// ══════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════
+function toggleHistory() { const p = document.getElementById('history-panel'); p.classList.toggle('open'); if (p.classList.contains('open')) renderHistory(); }
+
+async function renderHistory() {
+  const panel = document.getElementById('history-panel');
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('rh_') && k !== SALT_KEY && k !== VKEY) keys.push(k); }
+  keys.sort().reverse();
+  if (keys.length === 0) { panel.innerHTML = '<div style="font-size:13px;color:var(--text2);padding:10px 0">Aucune revue sauvegardée.</div>'; return; }
+  const entries = await Promise.all(keys.map(async k => {
+    let data = null;
+    try { const plain = await decrypt(cryptoKey, localStorage.getItem(k)); data = JSON.parse(plain); } catch(e) {}
+    return { k, data };
+  }));
+  panel.innerHTML = entries.map(({ k, data }) => {
+    const dateStr = k.replace('rh_', '');
+    const d = new Date(dateStr);
+    const stars = data && data.stars ? '★'.repeat(data.stars) : '';
+    const mood = data && data.mood ? data.mood : '';
+    return `<div class="history-entry" onclick="jumpTo('${dateStr}')"><span class="he-left">Semaine du ${fmtShort(getMonday(d))}</span><span class="he-right"><span class="stars-mini">${stars}</span>${mood}</span></div>`;
+  }).join('');
+}
+
+function jumpTo(dateStr) {
+  const target = getMonday(new Date(dateStr)), today = getMonday(new Date());
+  curOffset = Math.round((target - today) / 604800000);
+  renderHeader(); loadWeek();
+  document.getElementById('history-panel').classList.remove('open');
+}
+</script>
+</body>
+</html>
